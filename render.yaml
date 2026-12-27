@@ -23,7 +23,6 @@ services:
   - type: web
     runtime: static
     name: resulense-web
-    plan: free
     branch: main
     buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist
