@@ -3,7 +3,7 @@ services:
     name: resulense-api
     runtime: python
     plan: free
-    branch: master
+    branch: main
     buildCommand: pip install -r backend/requirements.txt
     startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
@@ -24,7 +24,7 @@ services:
     runtime: static
     name: resulense-web
     plan: free
-    branch: master
+    branch: main
     buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist
     routes:
