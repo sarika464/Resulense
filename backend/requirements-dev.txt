@@ -1,0 +1,4 @@
+-r requirements.txt
+
+# Starlette's TestClient requires this client implementation in the current stack.
+httpx2==2.18.1
