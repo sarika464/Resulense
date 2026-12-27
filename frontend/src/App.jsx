@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import { authConfigured, providerReady, resendSignupConfirmation, restoreSession, signIn, signInWithProvider, signOut, signUp } from "./auth.js";
 
-const API_URL = "/api";
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const API_URL = configuredApiUrl
+  ? (/^https?:\/\//i.test(configuredApiUrl) ? configuredApiUrl : `https://${configuredApiUrl}`).replace(/\/$/, "")
+  : "/api";
 const ROLES = [
   "Data Analyst",
   "Data Scientist",
@@ -108,7 +111,7 @@ function Footer() {
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Resulense</span>
-        <span>Resume text is processed locally unless you opt in to a remote grammar service.</span>
+        <span>Uploaded resumes are processed for analysis and are not saved to an account.</span>
       </div>
     </footer>
   );
@@ -144,11 +147,11 @@ function LegalPage({ type }) {
           <div className="legal-content">
             <section>
               <h2>Resume files</h2>
-              <p>The app sends an uploaded file to its local FastAPI service for text extraction and analysis. Resulense does not save uploaded files or analysis results in a database.</p>
+              <p>The app sends an uploaded file to the Resulense API for text extraction and analysis. Resulense does not save uploaded files or analysis results in an account or database.</p>
             </section>
             <section>
               <h2>Grammar review</h2>
-              <p>Grammar review is optional. The default setup uses local checks. If you configure a remote LanguageTool service, extracted resume text is sent there only when you select the grammar option. The remote provider’s privacy terms then apply.</p>
+              <p>Grammar review is optional. Basic checks run on the API server. If a remote LanguageTool service is configured, extracted resume text is sent there only when you select the grammar option. The remote provider’s privacy terms then apply.</p>
             </section>
             <section>
               <h2>Information collected</h2>
@@ -156,7 +159,7 @@ function LegalPage({ type }) {
             </section>
             <section>
               <h2>Questions</h2>
-              <p>For questions about this local project, contact the project owner through the channel where you received this app.</p>
+              <p>For questions about Resulense, contact the project owner through the channel where you received this app.</p>
             </section>
           </div>
         ) : (
@@ -175,7 +178,7 @@ function LegalPage({ type }) {
             </section>
             <section>
               <h2>Availability</h2>
-              <p>Sign-in is required before analysis. This project is provided as a local development app until a public service is configured. Its features depend on the services configured by the project owner. No employment outcome or uninterrupted availability is promised.</p>
+              <p>Sign-in is required before analysis. The app and its supporting services may be unavailable during maintenance or service interruptions. No employment outcome or uninterrupted availability is promised.</p>
             </section>
           </div>
         )}
@@ -370,7 +373,7 @@ function HomePage({ session, onSignOut }) {
       return;
     }
     if (backendStatus !== "connected") {
-      setError("The local backend is unavailable. Check the Resulense launch window, then try again.");
+      setError("The analysis service is unavailable. Try again in a moment.");
       return;
     }
 
@@ -393,7 +396,7 @@ function HomePage({ session, onSignOut }) {
       try {
         data = await response.json();
       } catch {
-        throw new Error("The backend returned an unreadable response. Restart Resulense and try again.");
+        throw new Error("The analysis service returned an unreadable response. Try again shortly.");
       }
       if (!response.ok) throw new Error(data.detail || "Resume review failed. Try again.");
       if (!data.analysis) throw new Error("The backend did not return analysis results. Try again.");
@@ -407,7 +410,7 @@ function HomePage({ session, onSignOut }) {
         setError("The review took too long. Try a text based PDF or DOCX, or turn off grammar review.");
       } else if (requestError.name === "TypeError" || requestError.message === "Failed to fetch") {
         setBackendStatus("disconnected");
-        setError("Could not connect to the local backend. Check the Resulense launch window.");
+        setError("Could not connect to the analysis service. Try again in a moment.");
       } else {
         setError(requestError.message || "Something went wrong. Try again.");
       }
@@ -434,7 +437,7 @@ function HomePage({ session, onSignOut }) {
       <main id="main-content">
         <section className="hero section-wrap" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="eyebrow"><span className="eyebrow-mark" /> LOCAL RESUME REVIEW</p>
+            <p className="eyebrow"><span className="eyebrow-mark" /> RESUME REVIEW</p>
             <h1 id="hero-title">Make your resume easier to read by hiring systems.</h1>
             <p className="hero-description">
               Compare extracted resume text with a selected role. See matched keywords,
@@ -444,13 +447,13 @@ function HomePage({ session, onSignOut }) {
               <a className="button button-primary" href="#analyzer">Review a resume <Icon name="arrow" size={17} /></a>
               <a className="quiet-link" href="#how-it-works">See the steps</a>
             </div>
-            <p className="hero-note">PDF and DOCX files up to 5 MB. Files are processed by your local backend.</p>
+            <p className="hero-note">PDF and DOCX files up to 5 MB. Files are processed for this review and are not saved to an account.</p>
           </div>
 
           <div className="overview-panel" aria-label="Review steps">
             <div className="overview-topline">
               <span className="mono-label">REVIEW FLOW</span>
-              <span className="local-indicator"><span /> LOCAL</span>
+              <span className="local-indicator"><span /> PRIVATE REVIEW</span>
             </div>
             <div className="overview-step">
               <span className="step-index">01</span>
@@ -504,7 +507,7 @@ function HomePage({ session, onSignOut }) {
               <span className="status-indicator" />
               <span>
                 <strong>{backendStatus === "checking" ? "Checking connection" : backendStatus === "connected" ? "Backend connected" : "Backend unavailable"}</strong>
-                <small>{backendStatus === "connected" ? "Local analysis is ready" : backendStatus === "checking" ? "Waiting for the local service" : "Check the launch window"}</small>
+                <small>{backendStatus === "connected" ? "Analysis service is ready" : backendStatus === "checking" ? "Connecting to the analysis service" : "Try again shortly"}</small>
               </span>
             </div>
           </div>
@@ -591,7 +594,7 @@ function HomePage({ session, onSignOut }) {
               <button className="button button-primary submit-button" type="submit" disabled={loading || backendStatus !== "connected"}>
                 {loading ? <><span className="loading-spinner" aria-hidden="true" /> Reviewing file</> : <>Analyze resume <Icon name="arrow" size={17} /></>}
               </button>
-              <p className="privacy-hint">Your file is processed by the local backend and is not stored in a database.</p>
+              <p className="privacy-hint">Your file is sent to the Resulense API for this review and is not saved to an account or database.</p>
             </form> : (
               <div className="upload-panel access-panel">
                 <span className="mono-label">ACCOUNT REQUIRED</span>
@@ -696,7 +699,7 @@ function HomePage({ session, onSignOut }) {
                   ) : <p className="grammar-empty">No suggestions were found by the selected grammar checker.</p>}
                 </>
               )}
-              <p className="grammar-disclaimer">Basic offline checks have limited coverage. Review your resume yourself and verify each suggestion.</p>
+              <p className="grammar-disclaimer">Basic checks have limited coverage. Review your resume yourself and verify each suggestion.</p>
             </section>
           </section>
         )}
@@ -741,7 +744,7 @@ function App() {
     const pageName = path === "/privacy" ? "Privacy policy" : path === "/terms" ? "Terms and conditions" : path === "/login" ? "Sign in" : path === "/" || path === "/index.html" || path === "/auth/callback" ? "Resume review" : "Page not found";
     const descriptions = {
       "/": "Review your resume against a target role, check key sections, and get practical writing suggestions in one focused workspace.",
-      "/privacy": "Read how Resulense handles resume files, local analysis, and optional grammar checks.",
+              "/privacy": "Read how Resulense handles resume files, analysis, and optional grammar checks.",
       "/terms": "Review the terms for using the Resulense resume review tool.",
       "/login": "Sign in or create a Resulense account before reviewing a resume.",
     };

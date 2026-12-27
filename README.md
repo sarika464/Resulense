@@ -72,3 +72,16 @@ backend/.venv/Scripts/python.exe -m pip install -r backend/requirements-dev.txt
 ```
 
 ATS extraction and keyword analysis stay on the local machine. Grammar review is opt-in; it uses the local LanguageTool service unless configured otherwise. Copyleaks sandbox detection is disabled because it returned simulated results.
+
+## Deploy a public preview
+
+The included `render.yaml` defines a Render Blueprint with a static frontend and a FastAPI service. The free backend may sleep after 15 minutes without requests and can take about a minute to wake. Free instances are intended for previews and hobby projects, not production.
+
+1. Push this repository to GitHub.
+2. In Render, create a new Blueprint and select this GitHub repository. Keep the two services on the Free plan for a preview.
+3. When Render requests environment values, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` on the API service and `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on the web service. Use the project URL and publishable key from Supabase. Never use a secret or service-role key in the frontend.
+4. Wait for both services to deploy. The Blueprint connects the site to the API and configures API CORS for the site hostname.
+5. In Supabase **Authentication → URL Configuration**, set the production Site URL to the Render web URL and add its `/auth/callback` URL to the redirect allow list. Keep local callback URLs too if you still use local development.
+6. Open the public site, create or sign into an account, and test a resume review. Confirm that `/health` on the API returns a healthy status.
+
+Google and GitHub sign-in require their provider credentials configured in Supabase. Email sign-in can be used without enabling those OAuth providers. The public preview uses the same Supabase account service as local development.

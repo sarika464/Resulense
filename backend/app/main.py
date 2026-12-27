@@ -1,6 +1,8 @@
 
 import os
 
+from urllib.parse import urlparse
+
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -15,16 +17,24 @@ app = FastAPI(
 )
 
 # Allow the local React/Vite frontend to communicate with FastAPI.
+local_origins = [
+    "http://localhost:5175",
+    "http://127.0.0.1:5175",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+]
+frontend_host = os.getenv("FRONTEND_HOST", "").strip()
+configured_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()]
+if frontend_host:
+    parsed_host = urlparse(frontend_host if "://" in frontend_host else f"https://{frontend_host}")
+    if parsed_host.scheme and parsed_host.netloc:
+        configured_origins.append(f"{parsed_host.scheme}://{parsed_host.netloc}")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5175",
-        "http://127.0.0.1:5175",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
-    ],
+    allow_origins=list(dict.fromkeys(local_origins + configured_origins)),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
